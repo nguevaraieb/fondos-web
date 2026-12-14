@@ -10,7 +10,8 @@ Rutas
   GET/POST /api/altas, POST /api/altas?id= (admin)                pedidos de alta de fondos y su estado
 
 Variables de entorno
-  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   cliente OAuth creado en Google Cloud
+  SUPABASE_URL, SUPABASE_ANON_KEY          login con mail y contraseña (Supabase Auth); si estan, reemplaza al login de Google. Las personas habilitadas se manejan en el panel de Supabase
+  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   (alternativa) cliente OAuth creado en Google Cloud
   SESSION_SECRET                           texto largo al azar para firmar la cookie
   APP_URL                                  p.ej. https://fondos-ieb.vercel.app (para el redirect de Google)
   ALLOWED_DOMAIN                           por defecto grupoieb.com.ar
@@ -77,7 +78,8 @@ def read_session(headers):
         u = json.loads(base64.urlsafe_b64decode(payload.encode()))
     except Exception:   # noqa: BLE001
         return None
-    return u if u.get("exp", 0) > time.time() and str(u.get("email", "")).lower().endswith("@" + DOMAIN) else None
+    ok_dom = bool(env("SUPABASE_URL")) or str(u.get("email", "")).lower().endswith("@" + DOMAIN)   # con Supabase la lista de personas habilitadas es la de su panel
+    return u if u.get("exp", 0) > time.time() and ok_dom else None
 
 
 def is_admin(u):
@@ -162,8 +164,33 @@ def body_json(body):
 
 
 # ---------- rutas ----------
-def route_auth(path, q, headers):
+def supabase_login(body):
+    """Login con mail y contraseña contra Supabase Auth (las personas se crean/borran en su panel: Authentication > Users)."""
+    try:
+        b = json.loads(body or b"{}")
+    except ValueError:
+        return J(400, {"error": "pedido invalido"})
+    mail, pwd = str(b.get("email", "")).strip().lower(), str(b.get("password", ""))
+    if not mail or not pwd:
+        return J(400, {"error": "Escribí tu mail y tu contraseña."})
+    try:
+        r = requests.post(env("SUPABASE_URL").rstrip("/") + "/auth/v1/token?grant_type=password", json=dict(email=mail, password=pwd),
+                          headers={"apikey": env("SUPABASE_ANON_KEY"), "Content-Type": "application/json"}, timeout=20)
+    except requests.RequestException:
+        return J(502, {"error": "No se pudo conectar con el servicio de ingreso. Probá de nuevo."})
+    if r.status_code != 200:
+        return J(401, {"error": "Mail o contraseña incorrectos."})
+    u = r.json().get("user") or {}
+    mail = str(u.get("email") or mail).lower()
+    name = (u.get("user_metadata") or {}).get("name") or mail
+    ck_val = make_cookie(dict(email=mail, name=name))
+    return J(200, {"ok": True}, {"Set-Cookie": f"sess={ck_val}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age={SESSION_DAYS * 86400}"})
+
+
+def route_auth(path, q, headers, method="GET", body=b""):
     app = env("APP_URL") or "http://localhost:8000"
+    if env("SUPABASE_URL") and path == "auth/login":
+        return supabase_login(body) if method == "POST" else (302, {"Location": "/login.html"}, b"")
     redirect_uri = app.rstrip("/") + "/api/auth/callback"
     if path == "auth/login":
         state = uuid.uuid4().hex
@@ -332,7 +359,7 @@ def handle(method, path, query, headers, body=b""):
     q = {k: v for k, v in urllib.parse.parse_qs(query or "").items()}
     headers = {k.lower(): v for k, v in headers.items()}
     if path.startswith("auth/"):
-        return route_auth(path, q, headers)
+        return route_auth(path, q, headers, method, body)
     user = read_session(headers)
     if not user:
         return J(401, {"error": "login requerido", "login": "/api/auth/login"})

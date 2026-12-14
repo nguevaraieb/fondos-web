@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar · Fondos IEB</title>
+<link rel="icon" href="data:,">
+<script>try { var t = localStorage.getItem('tema'); document.documentElement.dataset.theme = (t ? t === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch (e) {}</script>
+<link rel="stylesheet" href="app.css">
+<style>
+  .login{max-width:360px;margin:12vh auto;padding:28px;border:1px solid var(--line,#ccc);border-radius:8px;background:var(--card,transparent)}
+  .login h1{font-size:20px;margin:0 0 4px}
+  .login label{display:block;margin:14px 0 4px;font-size:13px}
+  .login input{width:100%;box-sizing:border-box;padding:9px 10px;font-size:15px}
+  .login button{margin-top:18px;width:100%;padding:10px;font-size:15px;cursor:pointer}
+  .login .err{color:#b3261e;margin-top:12px;min-height:1.2em;font-size:13px}
+</style>
+</head>
+<body>
+<header class="top"><div class="b-top"><span class="b-mes"></span><img class="logo" src="img/logo_ieb_blanco.png" alt="IEB Internacional"></div></header>
+<form class="login" id="f">
+  <h1>Fondos IEB</h1>
+  <div class="muted small">Ingresá con tu mail y contraseña. Si no tenés, pedísela al administrador.</div>
+  <label for="e">Mail</label><input id="e" type="email" autocomplete="username" required autofocus>
+  <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
+  <button type="submit">Ingresar</button>
+  <div class="err" id="err"></div>
+</form>
+<script>
+document.getElementById('f').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const err = document.getElementById('err'); err.textContent = '';
+  const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+    body: JSON.stringify({ email: document.getElementById('e').value, password: document.getElementById('p').value }) });
+  if (r.ok) location.href = '/';
+  else err.textContent = (await r.json().catch(() => ({}))).error || 'No se pudo ingresar.';
+};
+</script>
+</body>
+</html>

@@ -23,11 +23,9 @@ services:
         generateValue: true
       - key: ALLOWED_DOMAIN
         value: grupoieb.com.ar
-      - key: APP_URL            # https://<nombre>.onrender.com (se completa despues del primer despliegue)
-        sync: false
       - key: ADMINS             # mails de administradores, separados por coma
         sync: false
-      - key: GOOGLE_CLIENT_ID
+      - key: SUPABASE_URL       # Supabase > Project Settings > API > Project URL
         sync: false
-      - key: GOOGLE_CLIENT_SECRET
+      - key: SUPABASE_ANON_KEY  # la clave "anon" / "publishable" (la publica, no la service_role)
         sync: false
