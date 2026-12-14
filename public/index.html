@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fondos IEB</title>
+<link rel="icon" href="data:,">
+<script>/* tema antes de pintar (sin parpadeo): el elegido en este navegador o, si no hay, el del sistema */
+try { var t = localStorage.getItem('tema'); document.documentElement.dataset.theme = (t ? t === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch (e) {}</script>
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="b-top"><span class="b-mes" id="h-mes"></span><img class="logo" src="img/logo_ieb_blanco.png" alt="IEB Internacional"></div>
+  <div class="b-fila">
+    <div class="b-tit"><h1>Fondos</h1><div class="b-sub">IEB Internacional · Portal de fondos</div></div>
+    <div class="b-ctrl">
+      <div class="b-user">
+        <span id="asof" class="muted"></span>
+        <button id="btn-actualizar" class="alta" type="button" hidden>Actualizar precios</button>
+        <span id="act-estado" class="muted small"></span>
+        <button id="btn-alta" class="alta">Pedir alta de un fondo</button>
+        <span id="who" class="muted"></span>
+        <a href="/api/auth/logout">Salir</a>
+      </div>
+      <button id="btn-tema" class="tema" type="button"></button>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-view="panorama" class="on">Panorama</button>
+    <button data-view="explorador">Explorador</button>
+    <button data-view="episodios">Episodios de mercado</button>
+    <button data-view="altas" id="tab-altas" hidden>Pedidos de alta</button>
+    <div class="saved">
+      <label>Guardados <select id="sv-sel" title="Selecciones de fondos que guardaste con un nombre: al elegir una se cargan en el gráfico"><option value="">Sin selecciones guardadas</option></select></label>
+      <button id="sv-del" type="button" disabled title="Borra la selección guardada que está elegida">Borrar</button>
+    </div>
+  </nav>
+</header>
+
+<div id="tray" class="tray" hidden>
+  <span class="muted">En el gráfico:</span>
+  <span id="chips"></span>
+  <button id="btn-clear" class="link">Quitar todos</button>
+  <button id="sv-save" class="ghost" type="button" title="Guarda los fondos que están en el gráfico bajo el nombre que elijas; después los cargás de nuevo desde Guardados (arriba)">Guardar selección</button>
+  <button id="btn-goto" class="primary">Ir al gráfico ↓</button>
+</div>
+
+<main>
+  <section id="v-panorama" class="view">
+    <div class="card">
+      <div class="row-between"><h2>Rendimiento por categoría <span class="muted small">(mediana de los fondos de la hoja; clic en una categoría o subgrupo para ver sus fondos)</span></h2><span class="small"><button class="link" id="heat-open">Abrir todos los subgrupos</button> · <button class="link" id="heat-close">Cerrar</button></span></div>
+      <div id="heat"></div>
+    </div>
+    <div id="group-card" class="card" hidden>
+      <h2 id="group-title"></h2>
+      <div id="group-table" class="scroll"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Mejores del período <span class="muted small" id="best-sub"></span></h2><div id="best"></div></div>
+      <div class="card"><h2>Peores del período <span class="muted small" id="worst-sub"></span></h2><div id="worst"></div></div>
+    </div>
+  </section>
+
+  <section id="v-explorador" class="view" hidden>
+    <div class="card filters">
+      <label>Buscar <input id="f-q" placeholder="nombre, gestora o ISIN" size="24"></label>
+      <label>Categoría (hoja) <select id="f-grupo"></select></label>
+      <label>Subgrupo (categoría o sesgo) <select id="f-sub"><option value="">Todos</option></select></label>
+      <label>Tilt <select id="f-tilt" disabled><option value="">Todos</option></select></label>
+      <label>Categoría Morningstar <select id="f-cat"></select></label>
+      <label>Gestora <select id="f-cia"></select></label>
+      <label>Gasto máx. (%) <input id="f-gasto" type="number" step="0.05" min="0" size="5"></label>
+      <label>AuM mín. (USD MM) <input id="f-aum" type="number" step="100" min="0" size="6"></label>
+      <label>Estrellas mín. <select id="f-stars"><option value="">Todas</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Historia mín. <select id="f-hist"><option value="">Cualquiera</option><option value="1">1 año</option><option value="3">3 años</option><option value="5">5 años</option><option value="10">10 años</option></select></label>
+      <label>Comisión de éxito <select id="f-perf"><option value="">Todas</option><option value="no">Sin</option><option value="si">Con</option></select></label>
+      <label>YTM mín. (%) <input id="f-ytm" type="number" step="0.5" size="5"></label>
+      <label>Duración mod. máx. (años) <input id="f-dur" type="number" step="0.5" min="0" size="5"></label>
+      <label>P/E forward máx. <input id="f-pe" type="number" step="1" min="0" size="5"></label>
+      <label>Div. yield mín. (%) <input id="f-dy" type="number" step="0.5" min="0" size="5"></label>
+      <div class="retf" title="Deja solo los fondos cuyo retorno en el período es mayor o menor al que pongas. Los fondos sin historia en ese período quedan afuera.">
+        <label>Retorno <select id="f-rop"><option value="">Sin filtro</option><option value="ge">≥ (mayor o igual a)</option><option value="le">≤ (menor o igual a)</option></select></label>
+        <label>% <input id="f-rval" type="number" step="0.5" size="5" placeholder="ej. 10"></label>
+        <label title="Deja solo los fondos que rindieron más que el benchmark elegido en el período elegido. Se combina con el filtro de % de la izquierda.">Que rinda más que <select id="f-rbm"></select></label>
+        <label>en el período <select id="f-rper"></select></label>
+        <label class="rcus" hidden>Desde <input type="date" id="f-rfrom"></label>
+        <label class="rcus" hidden>Hasta <input type="date" id="f-rto"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="f-stale" checked> Ocultar NAV atrasado</label>
+      <button id="f-reset" class="link">Limpiar filtros</button>
+    </div>
+    <div class="card">
+      <div class="row-between"><h2 id="exp-title">Fondos</h2><button id="btn-csv" class="ghost">Descargar CSV</button></div>
+      <p id="exp-note" class="muted small"></p>
+      <div id="exp-table" class="scroll"></div>
+      <p class="muted small foot">YTM, duración y P/E son de la cartera del fondo a su última fecha publicada (pasá el mouse por el número). Dur. mod. con * = duración efectiva, porque Morningstar no publica la modificada de ese fondo. P/E forward = múltiplo prospectivo que Morningstar calcula sobre la cartera; puede diferir del P/E forward que publica el proveedor de un índice. Los filtros de YTM, duración y P/E dejan afuera los fondos sin dato.</p>
+    </div>
+  </section>
+
+  <section id="v-episodios" class="view" hidden>
+    <div class="card filters">
+      <label>Episodio <select id="e-event"></select></label>
+      <label>Fondos <select id="e-scope"></select></label>
+      <span id="e-note" class="muted small"></span>
+    </div>
+    <div class="card"><h2 id="e-title">Episodio</h2><div id="e-table" class="scroll"></div></div>
+  </section>
+
+  <section id="v-altas" class="view" hidden>
+    <div class="card"><h2>Pedidos de alta</h2><div id="altas-admin"></div></div>
+  </section>
+
+  <section id="chart-panel" class="card">
+    <div class="print-head" id="print-head"></div>
+    <div class="row-between">
+      <h2>Rendimientos en el tiempo <span class="muted small" id="chart-sub"></span></h2>
+      <div class="controls">
+        <span class="seg" id="kinds">
+          <button data-k="cum" class="on">Retorno acumulado</button>
+          <button data-k="dd">Caída desde el máximo</button>
+          <button data-k="roll">Retorno móvil 12M</button>
+        </span>
+        <label>Benchmark <select id="c-bm"></select></label>
+        <label class="chk"><input type="checkbox" id="c-events"> Marcar episodios</label>
+        <button id="btn-pdf" class="primary" title="El informe completo del Fund Comparator (20+ páginas) para los fondos elegidos">Descargar PDF comparativo</button>
+        <button id="btn-print" class="ghost" title="Imprime solo lo que ves en pantalla: gráfico y tabla">Imprimir vista</button>
+      </div>
+    </div>
+    <div id="range-bar" class="range">
+    <div class="range-row">
+      <span class="lbl">Período</span>
+      <span id="presets" class="seg"></span>
+      <span class="sep"></span>
+      <label>Desde <input type="date" id="r-from"></label>
+      <label>Hasta <input type="date" id="r-to"></label>
+      <button id="r-apply" class="ghost">Aplicar fechas</button>
+      <span class="sep"></span>
+      <label>Episodio
+        <select id="r-event"><option value="">—</option></select>
+      </label>
+      <button id="r-newev" class="ghost">+ Nuevo episodio</button>
+    </div>
+    <div id="range-note" class="muted small"></div>
+  </div>
+    <div id="bm-note" class="small err"></div>
+    <div id="chart-empty" class="empty">Elegí fondos con el casillero de cualquier tabla para ver su gráfico y compararlos.</div>
+    <div id="chart" style="height:420px" hidden></div>
+    <div id="cmp" class="scroll"></div>
+    <p class="muted small foot">Fuente: Morningstar. Retornos en USD de la clase indicada, calculados desde el NAV diario; 3A y 5A anualizados. YTM, duración y P/E son de la cartera del fondo a su última fecha publicada. Rendimientos pasados no garantizan resultados futuros.</p>
+  </section>
+</main>
+
+<dialog id="dlg-alta">
+  <form method="dialog" id="alta-form">
+    <h3>Pedir el alta de un fondo</h3>
+    <p class="muted small" id="a-help">El portal muestra solo los fondos de la hoja. Si falta uno, pedí su alta con el ISIN o con el nombre del fondo (y la clase, si la conocés).</p>
+    <label>ISIN o nombre del fondo <input id="a-isin" maxlength="120" required placeholder="LU0123456789  o  Fidelity Global Dividend A-USD"></label>
+    <label>Motivo <input id="a-motivo" maxlength="300" placeholder="opcional: cliente, categoría..."></label>
+    <div id="a-msg" class="small"></div>
+    <div class="row-end"><button type="button" id="a-close" class="ghost">Cerrar</button><button type="submit" class="primary" id="a-send">Enviar pedido</button></div>
+    <h4>Mis pedidos</h4>
+    <div id="a-mine" class="small"></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-ev">
+  <form method="dialog" id="ev-form">
+    <h3>Nuevo episodio de mercado</h3>
+    <p class="muted small">Queda visible para todos los usuarios. Solo lo puede borrar quien lo creó o un administrador.</p>
+    <label>Nombre <input id="ev-nombre" maxlength="80" required></label>
+    <label>Desde <input type="date" id="ev-desde" required></label>
+    <label>Hasta <input type="date" id="ev-hasta" required></label>
+    <div id="ev-msg" class="small"></div>
+    <div class="row-end"><button type="button" id="ev-close" class="ghost">Cerrar</button><button type="submit" class="primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

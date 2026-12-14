@@ -1,0 +1,10 @@
+private/
+etl/cache/
+etl/ultima_corrida.log
+__pycache__/
+*.pyc
+.env
+.vercel/
+dist/
+etl/*.log
+etl/logs/

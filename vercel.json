@@ -1,0 +1,6 @@
+{
+  "rewrites": [{ "source": "/api/:path*", "destination": "/api/index.py" }],
+  "functions": {
+    "api/index.py": { "includeFiles": "{private,report}/**", "maxDuration": 120, "memory": 1769 }
+  }
+}

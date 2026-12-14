@@ -1,0 +1,114 @@
+[
+  {
+    "id": "taper-2013",
+    "nombre": "Taper tantrum",
+    "desde": "2013-05-22",
+    "hasta": "2013-06-24",
+    "nota": "La Fed anuncia que reducirá las compras de bonos; salen los bonos y los emergentes."
+  },
+  {
+    "id": "china-2015",
+    "nombre": "Devaluación del yuan",
+    "desde": "2015-08-10",
+    "hasta": "2015-08-25",
+    "nota": "China devalúa el yuan; caída global de acciones."
+  },
+  {
+    "id": "brexit-2016",
+    "nombre": "Brexit",
+    "desde": "2016-06-23",
+    "hasta": "2016-06-27",
+    "nota": "Resultado del referéndum en Reino Unido."
+  },
+  {
+    "id": "volmageddon-2018",
+    "nombre": "Volmageddon",
+    "desde": "2018-01-26",
+    "hasta": "2018-02-08",
+    "nota": "Colapso de los productos de corto de volatilidad."
+  },
+  {
+    "id": "q4-2018",
+    "nombre": "Venta de fin de 2018",
+    "desde": "2018-09-20",
+    "hasta": "2018-12-24",
+    "nota": "Suba de tasas de la Fed y guerra comercial."
+  },
+  {
+    "id": "covid-caida",
+    "nombre": "Caída COVID",
+    "desde": "2020-02-19",
+    "hasta": "2020-03-23",
+    "nota": "Pico a piso del S&P 500."
+  },
+  {
+    "id": "covid-rebote",
+    "nombre": "Recuperación COVID",
+    "desde": "2020-03-23",
+    "hasta": "2020-08-18",
+    "nota": "Del piso al nuevo máximo del S&P 500."
+  },
+  {
+    "id": "fed-2022",
+    "nombre": "Suba de tasas de la Fed 2022",
+    "desde": "2022-01-03",
+    "hasta": "2022-10-12",
+    "nota": "Mercado bajista de acciones y bonos a la vez."
+  },
+  {
+    "id": "svb-2023",
+    "nombre": "Crisis SVB",
+    "desde": "2023-03-08",
+    "hasta": "2023-03-17",
+    "nota": "Quiebra de Silicon Valley Bank."
+  },
+  {
+    "id": "ust-2023",
+    "nombre": "Pico del UST 10Y y rally",
+    "desde": "2023-10-19",
+    "hasta": "2023-12-27",
+    "nota": "El bono a 10 años toca ~5% y revierte."
+  },
+  {
+    "id": "yen-2024",
+    "nombre": "Desarme del carry trade del yen",
+    "desde": "2024-07-16",
+    "hasta": "2024-08-05",
+    "nota": "Suba del yen y caída fuerte de acciones."
+  },
+  {
+    "id": "aranceles-2025",
+    "nombre": "Liberation Day (aranceles)",
+    "desde": "2025-04-02",
+    "hasta": "2025-04-08",
+    "nota": "Anuncio de aranceles recíprocos de EE.UU."
+  },
+  {
+    "id": "aranceles-rebote",
+    "nombre": "Recuperación posaranceles",
+    "desde": "2025-04-08",
+    "hasta": "2025-06-27",
+    "nota": "Pausa de aranceles y rebote del mercado."
+  },
+  {
+    "id": "iran-2026",
+    "nombre": "Guerra EEUU-Irán",
+    "desde": "2026-02-27",
+    "hasta": "2026-03-31",
+    "nota": "Agregado por el equipo (27-02-2026 al 31-03-2026)."
+  },
+  {
+    "id": "ust-selloff-2026",
+    "nombre": "Sell Off Treasuries",
+    "desde": "2026-09-22",
+    "hasta": "2026-10-05",
+    "nota": "Agregado por el equipo (22-09-2026 al 05-10-2026)."
+  },
+  {
+    "id": "tech-selloff-2026",
+    "nombre": "Sell-off tecnológico",
+    "desde": "2026-10-06",
+    "hasta": "2026-11-20",
+    "nota": "Agregado por el equipo (06-10-2026 al 20-11-2026)."
+  }
+]

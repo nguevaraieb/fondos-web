@@ -1,0 +1,7 @@
+etl/cache
+etl/ultima_corrida.log
+__pycache__
+.github
+.git
+private/store.json
+dist

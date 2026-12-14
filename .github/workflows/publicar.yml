@@ -1,0 +1,39 @@
+name: Actualizar datos y publicar
+
+# Todos los dias habiles a las 04:00 (Argentina) baja los datos de Morningstar y publica la web en Vercel.
+# Tambien corre al subir cambios a main y a mano (pestaña Actions -> "Run workflow").
+# Los datos (private/data) NO se guardan en git: se generan en cada corrida y viajan directo a Vercel.
+on:
+  schedule:
+    - cron: "0 7 * * 2-6"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias del ETL
+        run: pip install -r etl/requirements.txt
+
+      - name: Bajar datos de Morningstar y calcular
+        run: python etl/build.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Publicar en Vercel
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
